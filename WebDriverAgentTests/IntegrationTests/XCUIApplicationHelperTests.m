@@ -10,7 +10,9 @@
 
 #import <mach/mach_time.h>
 
+#import "FBActiveAppDetectionPoint.h"
 #import "FBIntegrationTestCase.h"
+#import "FBXCElementSnapshot.h"
 #import "FBElement.h"
 #import "FBMacros.h"
 #import "FBTestMacros.h"
@@ -89,6 +91,17 @@ void calculateMaxTreeDepth(NSDictionary *tree, NSNumber *currentDepth, NSNumber*
   XCTAssertTrue([XCUIApplication fb_activeApplication].buttons[@"Alerts"].fb_isVisible);
   [self goToSpringBoardFirstPage];
   XCTAssertTrue(systemApp.icons[@"Safari"].fb_isVisible);
+}
+
+- (void)testElementSnapshotWithPoint
+{
+  XCUIElement *button = self.testedApplication.buttons[@"Alerts"];
+  CGRect frame = button.frame;
+  NSError *error;
+  id<FBXCElementSnapshot> snapshot = [FBActiveAppDetectionPoint elementSnapshotWithPoint:CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame))
+                                                                                   error:&error];
+  XCTAssertNil(error);
+  XCTAssertEqualObjects(snapshot.label, @"Alerts");
 }
 
 - (void)testActiveElement

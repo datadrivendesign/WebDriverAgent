@@ -14,7 +14,9 @@
 #import <XCTest/XCUIDevice.h>
 #import <CoreLocation/CoreLocation.h>
 
+#import "FBActiveAppDetectionPoint.h"
 #import "FBConfiguration.h"
+#import "FBElementTypeTransformer.h"
 #import "FBKeyboard.h"
 #import "FBNotificationsHelper.h"
 #import "FBMathUtils.h"
@@ -25,6 +27,7 @@
 #import "FBRunLoopSpinner.h"
 #import "FBScreen.h"
 #import "FBSession.h"
+#import "FBXCElementSnapshotWrapper+Helpers.h"
 #import "FBXCodeCompatibility.h"
 #import "XCUIApplication.h"
 #import "XCUIApplication+FBHelpers.h"
@@ -90,6 +93,7 @@
 #if !TARGET_OS_TV // tvOS does not provide relevant APIs
 #if !TARGET_OS_WATCH
     [[FBRoute GET:@"/wda/element/:uuid/selectedTextRange"] respondWithTarget:self action:@selector(handleGetSelectedTextRange:)],
+    [[FBRoute POST:@"/wda/elementAtPoint"] respondWithTarget:self action:@selector(handleElementAtPoint:)],
     [[FBRoute POST:@"/wda/pressKey"] respondWithTarget:self action:@selector(handlePressKey:)],
 #if __clang_major__ >= 15
     [[FBRoute POST:@"/wda/element/:uuid/keyboardInput"] respondWithTarget:self action:@selector(handleKeyboardInput:)],
@@ -691,6 +695,33 @@
   return FBResponseWithObject(@{
     @"location": @(range.rangeValue.location),
     @"length": @(range.rangeValue.length),
+  });
+}
+
++ (id<FBResponsePayload>)handleElementAtPoint:(FBRouteRequest *)request
+{
+  id x = request.arguments[@"x"];
+  id y = request.arguments[@"y"];
+  if (![x isKindOfClass:NSNumber.class] || ![y isKindOfClass:NSNumber.class]) {
+    return FBResponseWithStatus([FBCommandStatus invalidArgumentErrorWithMessage:@"The 'x' and 'y' arguments must be numbers"
+                                                                       traceback:nil]);
+  }
+  NSError *error;
+  id<FBXCElementSnapshot> snapshot = [FBActiveAppDetectionPoint elementSnapshotWithPoint:CGPointMake([x doubleValue], [y doubleValue])
+                                                                                   error:&error];
+  if (nil == snapshot) {
+    return nil == error ? FBResponseWithObject(NSNull.null) : FBResponseWithUnknownError(error);
+  }
+  CGRect frame = snapshot.frame;
+  return FBResponseWithObject(@{
+    @"type": [FBElementTypeTransformer shortStringWithElementType:snapshot.elementType],
+    @"label": snapshot.label ?: @"",
+    @"rect": @{
+      @"x": @(CGRectGetMinX(frame)),
+      @"y": @(CGRectGetMinY(frame)),
+      @"width": @(CGRectGetWidth(frame)),
+      @"height": @(CGRectGetHeight(frame)),
+    },
   });
 }
 

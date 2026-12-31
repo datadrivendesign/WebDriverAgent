@@ -9,6 +9,8 @@
 #import <XCTest/XCTest.h>
 @protocol FBXCAccessibilityElement;
 
+@protocol FBXCElementSnapshot;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface FBActiveAppDetectionPoint : NSObject
@@ -27,6 +29,15 @@ NS_ASSUME_NONNULL_BEGIN
  * @returns The retrieved accessbility element or nil if it cannot be detected or a secondary display is selected
  */
 + (nullable id<FBXCAccessibilityElement>)axElementWithPoint:(CGPoint)point;
+
+/**
+ * Takes a snapshot of the element which is located at the given screen coordinates
+ *
+ * @param point The screen coordinates
+ * @param error Is assigned to the actual error object if the snapshot cannot be taken
+ * @returns The snapshot, without its children, or nil if no element can be detected
+ */
++ (nullable id<FBXCElementSnapshot>)elementSnapshotWithPoint:(CGPoint)point error:(NSError **)error;
 
 /**
  * Retrieves the accessbility element for the current screen point

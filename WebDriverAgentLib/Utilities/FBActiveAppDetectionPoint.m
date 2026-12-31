@@ -18,6 +18,8 @@
 #import "FBExceptions.h"
 #import "XCUIScreen.h"
 #import "FBLogger.h"
+#import "FBXCAXClientProxy.h"
+#import "FBXCElementSnapshot.h"
 #import "FBXCTestDaemonsProxy.h"
 #import "XCTMessagingChannel_RunnerToDaemon-Protocol.h"
 
@@ -79,6 +81,14 @@
                               }];
   dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)));
   return onScreenElement;
+}
+
++ (id<FBXCElementSnapshot>)elementSnapshotWithPoint:(CGPoint)point error:(NSError **)error
+{
+  id<FBXCAccessibilityElement> element = [self axElementWithPoint:point];
+  return nil == element
+    ? nil
+    : [FBXCAXClientProxy.sharedClient snapshotForElement:element attributes:nil inDepth:NO error:error];
 }
 
 - (id<FBXCAccessibilityElement>)axElement
