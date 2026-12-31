@@ -24,6 +24,8 @@
 #define MAX_TEXT_ABBR_LEN 12
 #define MAX_CLEAR_RETRIES 3
 
+static NSString *const FBSelectedTextRangeAttributeName = @"XC_kAXXCAttributeSelectedTextRange";
+
 BOOL FBTypeText(NSString *text, NSUInteger typingSpeed, NSError **error)
 {
   NSString *name = text.length <= MAX_TEXT_ABBR_LEN
@@ -35,6 +37,15 @@ BOOL FBTypeText(NSString *text, NSUInteger typingSpeed, NSError **error)
       atOffset:0.0
    typingSpeed:typingSpeed
   shouldRedact:NO];
+  [eventRecord addPointerEventPath:ep];
+  return [FBXCTestDaemonsProxy synthesizeEventWithRecord:eventRecord error:error];
+}
+
+BOOL FBPressKey(NSString *key, NSUInteger modifierFlags, NSError **error)
+{
+  XCSynthesizedEventRecord *eventRecord = [[XCSynthesizedEventRecord alloc] initWithName:@"Press key"];
+  XCPointerEventPath *ep = [[XCPointerEventPath alloc] initForTextInput];
+  [ep typeKey:key modifiers:modifierFlags atOffset:0.0];
   [eventRecord addPointerEventPath:ep];
   return [FBXCTestDaemonsProxy synthesizeEventWithRecord:eventRecord error:error];
 }
@@ -77,6 +88,19 @@ BOOL FBTypeText(NSString *text, NSUInteger typingSpeed, NSError **error)
 
 
 @implementation XCUIElement (FBTyping)
+
+- (NSValue *)fb_selectedTextRangeWithError:(NSError **)error
+{
+  FBXCElementSnapshotWrapper *snapshot = [FBXCElementSnapshotWrapper ensureWrapped:[self fb_standardSnapshot]];
+  // The accessibility server encodes the range as a string, such as "{4, 0}"
+  id value = [snapshot fb_attributeValue:FBSelectedTextRangeAttributeName error:error];
+  if (![value isKindOfClass:NSString.class]) {
+    return nil;
+  }
+  NSRange range = NSRangeFromString((NSString *)value);
+  // Elements without editable text report INT32_MAX as the location
+  return range.location < INT32_MAX ? [NSValue valueWithRange:range] : nil;
+}
 
 - (void)fb_prepareForTextInputWithSnapshot:(FBXCElementSnapshotWrapper *)snapshot
 {

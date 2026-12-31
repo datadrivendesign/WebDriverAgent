@@ -33,6 +33,7 @@
 #import "XCUIDevice+FBVoiceOver.h"
 #import "XCUIElement.h"
 #import "XCUIElement+FBIsVisible.h"
+#import "XCUIElement+FBTyping.h"
 #import "XCUIElementQuery.h"
 #import "XCUIScreen.h"
 #import "FBUnattachedAppLauncher.h"
@@ -88,6 +89,8 @@
     [[FBRoute GET:@"/wda/device/location"].withoutSession respondWithTarget:self action:@selector(handleGetLocation:)],
 #if !TARGET_OS_TV // tvOS does not provide relevant APIs
 #if !TARGET_OS_WATCH
+    [[FBRoute GET:@"/wda/element/:uuid/selectedTextRange"] respondWithTarget:self action:@selector(handleGetSelectedTextRange:)],
+    [[FBRoute POST:@"/wda/pressKey"] respondWithTarget:self action:@selector(handlePressKey:)],
 #if __clang_major__ >= 15
     [[FBRoute POST:@"/wda/element/:uuid/keyboardInput"] respondWithTarget:self action:@selector(handleKeyboardInput:)],
 #endif
@@ -674,6 +677,42 @@
   }
   return FBResponseWithOK();
 }
+
+#if !TARGET_OS_WATCH
++ (id<FBResponsePayload>)handleGetSelectedTextRange:(FBRouteRequest *)request
+{
+  XCUIElement *element = [request.session.elementCache elementForUUID:(NSString *)request.parameters[@"uuid"]
+                                                       checkStaleness:YES];
+  NSError *error;
+  NSValue *range = [element fb_selectedTextRangeWithError:&error];
+  if (nil == range) {
+    return nil == error ? FBResponseWithObject(NSNull.null) : FBResponseWithUnknownError(error);
+  }
+  return FBResponseWithObject(@{
+    @"location": @(range.rangeValue.location),
+    @"length": @(range.rangeValue.length),
+  });
+}
+
++ (id<FBResponsePayload>)handlePressKey:(FBRouteRequest *)request
+{
+  id key = request.arguments[@"key"];
+  if (![key isKindOfClass:NSString.class] || 0 == [key length]) {
+    return FBResponseWithStatus([FBCommandStatus invalidArgumentErrorWithMessage:@"The 'key' argument must be a non-empty string"
+                                                                       traceback:nil]);
+  }
+  id modifierFlags = request.arguments[@"modifierFlags"];
+  if (nil != modifierFlags && ![modifierFlags isKindOfClass:NSNumber.class]) {
+    return FBResponseWithStatus([FBCommandStatus invalidArgumentErrorWithMessage:@"The 'modifierFlags' argument must be a number"
+                                                                       traceback:nil]);
+  }
+  NSError *error;
+  if (!FBPressKey([FBKeyboard keyValueForName:key] ?: key, [modifierFlags unsignedIntegerValue], &error)) {
+    return FBResponseWithUnknownError(error);
+  }
+  return FBResponseWithOK();
+}
+#endif
 
 #if __clang_major__ >= 15 && !TARGET_OS_WATCH
 + (id<FBResponsePayload>)handleKeyboardInput:(FBRouteRequest *)request

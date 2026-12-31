@@ -21,7 +21,28 @@ NS_ASSUME_NONNULL_BEGIN
  */
 BOOL FBTypeText(NSString *text, NSUInteger typingSpeed, NSError **error);
 
+/**
+ Presses one key, with modifiers held, in the element that has keyboard focus.
+ Unlike -[XCUIElement typeKey:modifierFlags:], arrow keys and Command
+ shortcuts sent this way move the text cursor on iPhone.
+
+ @param key The key value: a character or an XCUIKeyboardKey constant
+ @param modifierFlags XCUIKeyModifierFlags held during the press
+ @param error If there is an error, upon return contains an NSError object that describes the problem.
+ @return YES if the operation succeeds, otherwise NO.
+ */
+BOOL FBPressKey(NSString *key, NSUInteger modifierFlags, NSError **error);
+
 @interface XCUIElement (FBTyping)
+
+/**
+ The selected range of the element's text, in UTF-16 code units. A cursor
+ without a selection is a range of zero length.
+
+ @param error If there is an error, upon return contains an NSError object that describes the problem.
+ @return NSValue wrapping an NSRange, or nil if the element does not report one.
+ */
+- (nullable NSValue *)fb_selectedTextRangeWithError:(NSError **)error;
 
 /**
  Types a text into element.

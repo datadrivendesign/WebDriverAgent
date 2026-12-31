@@ -65,4 +65,24 @@
   XCTAssertNil(error);
 }
 
+- (void)testSelectedTextRangeFollowsPressedKeys
+{
+  XCUIElement *textField = self.testedApplication.textFields[@"aIdentifier"];
+  NSError *error;
+  XCTAssertTrue([textField fb_typeText:@"Happy typing" shouldClear:NO error:&error]);
+  XCTAssertTrue(NSEqualRanges([textField fb_selectedTextRangeWithError:&error].rangeValue, NSMakeRange(12, 0)));
+  XCTAssertTrue(FBPressKey(XCUIKeyboardKeyLeftArrow, XCUIKeyModifierNone, &error));
+  XCTAssertTrue(NSEqualRanges([textField fb_selectedTextRangeWithError:&error].rangeValue, NSMakeRange(11, 0)));
+  XCTAssertTrue(FBPressKey(@"a", XCUIKeyModifierCommand, &error));
+  XCTAssertTrue(NSEqualRanges([textField fb_selectedTextRangeWithError:&error].rangeValue, NSMakeRange(0, 12)));
+  XCTAssertNil(error);
+}
+
+- (void)testSelectedTextRangeIsNilForElementWithoutText
+{
+  NSError *error;
+  XCTAssertNil([self.testedApplication.buttons.firstMatch fb_selectedTextRangeWithError:&error]);
+  XCTAssertNil(error);
+}
+
 @end
